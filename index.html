@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LIS+</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+:root{--f:#f3f7fd;--c:#fff;--t:#10203a;--m:#5b6b85;--a:#1a73e8;--b:#d8e3f3}
+body.noir{--f:#0f1828;--c:#18243a;--t:#eef4ff;--m:#a3b3cf;--b:#2b3b58}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.6 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--c);border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;padding:10px 18px;z-index:2}
+header b{font:700 26px Georgia,serif;color:var(--a)}main{max-width:760px;margin:auto;padding:18px}
+button{background:var(--a);color:var(--c);border:0;border-radius:22px;padding:9px 18px;font:inherit;cursor:pointer;margin:3px 0}
+.p,nav button{background:none;color:var(--t)}
+#tabs{display:flex;gap:8px;max-width:760px;margin:auto;padding:12px 18px 0}#tabs button{background:var(--c);color:var(--t);border:1px solid var(--b)}
+nav{position:fixed;inset:0 0 0 auto;width:250px;background:var(--c);border-left:1px solid var(--b);padding:20px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;overflow:auto}nav[hidden],[hidden]{display:none}
+input,textarea,select{width:100%;margin:5px 0;padding:12px;border-radius:12px;border:1px solid var(--b);background:var(--c);color:var(--t);font:inherit}
+label{display:block;color:var(--m);margin-top:8px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px}
+.l{cursor:pointer;line-height:1.3}.cv{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--b);display:flex;align-items:center;justify-content:center;text-align:center;padding:0;margin-bottom:8px;font:20px Georgia,serif}
+.av{width:80px;height:80px;border-radius:50%;object-fit:cover}
+.o{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:16px;margin:12px 0}
+small,.m{color:var(--m)}#page{white-space:pre-wrap;user-select:none;font:18px/1.8 Georgia,serif}
+@media print{body{display:none}}
+header{background:#0a2756;border-bottom:3px solid var(--a)}header b{color:#fff;font-family:system-ui}header b i{font-style:normal;background:var(--a);color:#fff;border-radius:6px;padding:0 7px;margin-left:3px}header .p{color:#fff}
+button:not(.p),#tabs button{background:linear-gradient(#66aaff,#1a73e8 48%,#1260cc);color:#fff;font-weight:700;border:1px solid #0f52ad;box-shadow:inset 0 2px 1px #fff9,0 4px 0 #0b3d82,0 6px 10px #0004}
+button:active{transform:translateY(3px)}
+.row{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px}.row .l{flex:0 0 125px}
+.hero{display:flex;gap:16px;align-items:flex-end;background:#0a2756;color:#fff;border-radius:18px;padding:18px;cursor:pointer}.hero .cv{width:130px;flex:none;color:#000}
+body,header b,button,input,textarea,select,.cv,#page{font-family:"Times New Roman",Times,serif!important}
+header b small{color:#bbb;font-size:13px;font-weight:400;margin-left:8px}
+html{scroll-behavior:smooth}#m{animation:f .25s ease}@keyframes f{from{opacity:0;transform:translateY(8px)}}
+.l,button,.hero{transition:transform .15s}.l:active,.hero:active{transform:scale(.96)}.row{scroll-snap-type:x proximity}.row .l{scroll-snap-align:start}
+#plus{position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;font-size:30px;padding:0;z-index:2}
+.drop{display:block;text-align:center;padding:28px;border:2px dashed var(--a);border-radius:20px;background:var(--c);color:var(--t);font-size:19px;margin:12px 0}.drop b{display:block;font-size:38px;color:var(--a)}.drop input{display:none}
+#load{position:fixed;top:0;left:0;height:4px;width:100%;background:#fff;z-index:9;animation:p .8s infinite alternate}@keyframes p{from{width:15%}to{width:90%}}
+.barre{position:sticky;top:60px;z-index:2;background:var(--f);display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 0}
+#zone{overflow:auto}#feuille{position:relative;background:#fff}#feuille canvas{display:block;width:100%}.hl{position:absolute;background:#ffe60066;pointer-events:none}
+#page{background:#fff;color:#000;padding:22px}
+#sheet{position:fixed;inset:8vh 0 0;overflow:auto;background:var(--f);border-radius:24px 24px 0 0;box-shadow:0 -8px 30px #0006;padding:18px;z-index:4;animation:monte .3s ease}@keyframes monte{from{transform:translateY(100%)}}
+#zone{background:#525659;margin:0 -18px;padding:8px 0;overflow-x:auto}.feuille{position:relative;background:#fff;margin:0 auto 10px}.feuille canvas{display:block;width:100%}
+#intro{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,#0a2756,#1a73e8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;animation:out .6s ease 4s forwards;font-family:"Times New Roman",serif}
+#intro strong{font-size:64px}#intro span{font-size:18px;opacity:.8}#intro p{position:absolute;bottom:40px;left:24px;right:24px;font-size:22px;font-style:italic}
+#intro strong{margin-top:auto;line-height:1.1}#intro p{position:static;margin:auto 0 0;max-width:420px;font:italic 500 clamp(18px,5vw,23px)/1.4 "Cormorant Garamond","Times New Roman",serif}#intro p small{display:block;margin-top:8px;font-size:16px}
+@keyframes out{to{opacity:0;visibility:hidden}}
+</style></head><body><div id="intro"><strong>LIS+</strong><span>by IDEC</span><p>« La lecture de tous les bons livres est comme une conversation avec les plus honnêtes gens des siècles passés. »<br><small>René Descartes</small></p></div>
+<header><b>LIS<i>+</i><small>by IDEC</small></b><button class="p" aria-label="Menu" onclick="menu()">☰</button></header>
+<nav id="nav" hidden></nav>
+<div id="tabs"><button onclick="liste('auteur')">La Collection</button><button onclick="liste('indep')">La Relève</button></div>
+<main id="m"></main><div id="load" hidden></div><div id="sheet" hidden></div><button id="plus" aria-label="Ajouter un livre" onclick="ecrire()">+</button>
+<script>
+const sb=supabase.createClient('https://lkrbdlytjzmxibkosiwn.supabase.co','sb_publishable_E-3rTnM6A2WAGnpo_RJJHg_AkoxBMUC');
+const $=i=>document.getElementById(i),v=i=>$(i).value.trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const monter=h=>{$('nav').hidden=true;$('sheet').innerHTML=h;$('sheet').hidden=false;$('plus').hidden=true};
+const vue=h=>{$('sheet').hidden=true;$('plus').hidden=false;$('nav').hidden=true;$('m').innerHTML=h;scrollTo(0,0)};
+let moi=null,mail='',img='';
+async function q(r){$('load').hidden=false;const{data,error}=await r;$('load').hidden=true;if(error){alert(error.message);throw error}return data}
+async function session(){const u=(await sb.auth.getSession()).data.session?.user;mail=u?.email||'';moi=u?await q(sb.from('profils').select().eq('id',u.id).maybeSingle()):null}
+function menu(){const n=$('nav');if(!n.hidden)return n.hidden=true;
+n.innerHTML=`<button class="p" onclick="menu()">✕ Fermer</button>${moi?.photo?`<img class="av" src="${esc(moi.photo)}" alt="">`:''}<small>${esc(mail)}${moi?'<br>Rôle : '+esc(moi.role):''}</small><button onclick="compte()">${mail?'Mon profil':'Se connecter'}</button><button onclick="ecrire()">Publier un livre</button><button onclick="document.body.classList.toggle('noir')">Clair / noir</button>${moi?.role==='admin'?'<button onclick="admin()">Administrateur</button>':''}${mail?'<button onclick="sortir()">Se déconnecter</button>':''}`;n.hidden=false}
+function reduire(f,max){return new Promise((ok,ko)=>{if(!f||f.size>5*1048576){alert('Choisissez une image de 5 Mo maximum.');return ko()}const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};i.onerror=()=>{alert('Image illisible.');ko()};i.src=URL.createObjectURL(f)})}
+const couv=b=>b.couverture?`<img class="cv" src="${esc(b.couverture)}" alt="">`:`<div class="cv">${esc(b.titre)}</div>`;
+const GENRES=['Roman','Drame','Romance','Policier','Science-fiction','Fantastique','Horreur','Aventure','Poésie','Histoire','Développement personnel','Jeunesse','Autre'];
+const carte=b=>`<div class="l" onclick="fiche(${b.id})">${couv(b)}<b>${esc(b.titre)}</b><br><small>${esc(b.auteur)}</small></div>`;
+async function liste(t,g=''){const tous=await q(sb.from('livres').select().eq('type',t).eq('statut','publie').order('cree',{ascending:false}));
+const L=g?tous.filter(b=>b.genre===g):tous,h=L[0];
+vue(`<h2>${t==='auteur'?'La Collection':'La Relève'}</h2><select onchange="liste('${t}',this.value)"><option value="">Tous les genres</option>${GENRES.map(x=>`<option ${x===g?'selected':''}>${x}</option>`).join('')}</select>${h?`<div class="hero" onclick="fiche(${h.id})">${couv(h)}<div><small>Nouveauté · ${esc(h.genre)}</small><h2>${esc(h.titre)}</h2>${esc(h.auteur)}</div></div>`:'<p class="m">Aucun livre pour le moment.</p>'}${GENRES.map(x=>{const r=L.filter(b=>(b.genre||'Autre')===x);return r.length?`<h3>${x}</h3><div class="row">${r.map(carte).join('')}</div>`:''}).join('')}`)}
+async function fiche(id){const b=await q(sb.from('livres').select().eq('id',id).single()),C=await q(sb.from('commentaires').select().eq('livre_id',id).order('cree')),p=await q(sb.from('pages').select('texte').eq('livre_id',id).eq('num',1).maybeSingle());
+monter(`<button class="p" onclick="liste('${b.type}')">✕ Fermer</button><div class="hero">${couv(b)}<div><h2>${esc(b.titre)}</h2>${esc(b.auteur)}<br><small>${esc(b.genre)}</small></div></div><p><button onclick="lire(${id},1)">▶ Lire</button></p><p>${esc(b.resume)}</p><p class="m">Parution : ${esc(b.parution||'non renseignée')}<br>Maison d’édition : ${esc(b.editeur||'non renseignée')}</p><h3>L’auteur</h3><p>${esc(b.bio||'Biographie non renseignée.')}</p><h3>Extrait</h3><div class="o">${esc((p?.texte||'').slice(0,400))}…</div><h3>Commentaires</h3>${C.map(c=>`<p><small>${esc(c.nom)}</small><br>${esc(c.texte)}</p>`).join('')}<textarea id="co" placeholder="Votre commentaire"></textarea><button onclick="commenter(${id})">Publier le commentaire</button>`)}
+async function commenter(id){if(!moi)return compte();if(!v('co'))return;await q(sb.from('commentaires').insert({livre_id:id,nom:moi.nom,texte:v('co')}));fiche(id)}
+let doc=null,bid,zoom=1,marque=false,obs;
+const cle=n=>'hl_'+bid+'_'+n;
+const marques=n=>{try{return JSON.parse(localStorage.getItem(cle(n)))||[]}catch(e){return[]}};
+const garder=(n,a)=>{try{localStorage.setItem(cle(n),JSON.stringify(a))}catch(e){}};
+let dernier;
+async function lire(id){const b=await q(sb.from('livres').select('fichier').eq('id',id).single());
+if(!b.fichier){const P=await q(sb.from('pages').select('texte').eq('livre_id',id).order('num'));
+return vue(`<button class="p" onclick="fiche(${id})">← Retour</button><p class="m">Aucun PDF n’est enregistré pour ce livre : affichage du texte. Ajoutez à nouveau son PDF.</p><div id="page">${esc(P.map(p=>p.texte).join(''))}</div>`)}
+if(bid!==id||!doc){const f=await q(sb.storage.from('pdf').download(b.fichier));doc=await ouvrirPdf(await f.arrayBuffer());bid=id}
+zoom=1;marque=false;
+vue(`<div class="barre"><button onclick="fiche(${id})">←</button><span id="no">1 / ${doc.numPages}</span><button onclick="zoomer(-.25)">−</button><button onclick="zoomer(.25)">+</button><button id="bm" onclick="basculer()">Surligner</button><button onclick="annuler()">Annuler</button></div><div id="zone"></div>`);$('plus').hidden=true;await afficher()}
+function ouvrirPdf(data){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return pdfjsLib.getDocument({data,isEvalSupported:false}).promise}
+async function dessiner(pg,largeur){const vp=pg.getViewport({scale:largeur/pg.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c}
+async function afficher(){if(obs)obs.disconnect();const z=$('zone'),l=(z.clientWidth-12)*zoom,v1=(await doc.getPage(1)).getViewport({scale:1});
+obs=new IntersectionObserver(es=>es.forEach(async e=>{const f=e.target,n=+f.dataset.n;if(!e.isIntersecting){f.querySelector('canvas')?.remove();f.dataset.on='';return}
+if(e.intersectionRatio>0){$('no').textContent=n+' / '+doc.numPages}
+if(f.dataset.on)return;f.dataset.on=1;const pg=await doc.getPage(n),c=await dessiner(pg,l*Math.min(devicePixelRatio,2));if(!f.dataset.on||f.querySelector('canvas'))return;f.style.aspectRatio=c.width+'/'+c.height;f.prepend(c)}),{rootMargin:'300px 0px'});
+z.replaceChildren();for(let n=1;n<=doc.numPages;n++){const f=document.createElement('div');f.className='feuille';f.dataset.n=n;f.style.width=l+'px';f.style.aspectRatio=v1.width+'/'+v1.height;z.append(f);traits(f);suivi(f,n);obs.observe(f)}}
+function traits(f){f.querySelectorAll('.hl').forEach(e=>e.remove());marques(f.dataset.n).forEach(r=>poser(f,r))}
+function poser(f,r){const d=document.createElement('div');d.className='hl';['left','top','width','height'].forEach((k,i)=>d.style[k]=r[i]+'%');f.append(d);return d}
+function suivi(f,n){let s,d,r;const pos=e=>{const b=f.getBoundingClientRect();return[(e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100]};
+f.style.touchAction=marque?'none':'auto';
+f.onpointerdown=e=>{if(!marque)return;s=pos(e);r=null;d=poser(f,[...s,0,0]);f.setPointerCapture(e.pointerId)};
+f.onpointermove=e=>{if(!s)return;const p=pos(e);r=[Math.min(s[0],p[0]),Math.min(s[1],p[1]),Math.abs(p[0]-s[0]),Math.max(Math.abs(p[1]-s[1]),1.8)];['left','top','width','height'].forEach((k,i)=>d.style[k]=r[i]+'%')};
+f.onpointerup=f.onpointercancel=()=>{if(s&&r){garder(n,[...marques(n),r]);dernier=f}s=null;traits(f)}}
+function annuler(){if(!dernier)return;garder(dernier.dataset.n,marques(dernier.dataset.n).slice(0,-1));traits(dernier)}
+function zoomer(k){zoom=Math.min(3,Math.max(.5,zoom+k));afficher()}
+function basculer(){marque=!marque;$('bm').textContent=marque?'✓ Surlignage':'Surligner';document.querySelectorAll('.feuille').forEach(f=>f.style.touchAction=marque?'none':'auto')}
+const champs='<input id="mail" type="email" placeholder="E-mail"><input id="mdp" type="password" placeholder="Mot de passe">';
+function compte(){if(moi)return vue(`<h2>Mon profil</h2>${moi.photo?`<img class="av" src="${esc(moi.photo)}" alt="">`:''}<label>Pseudonyme</label><input id="pn" maxlength="40" value="${esc(moi.nom)}"><button onclick="renommer()">Enregistrer</button><label>Changer la photo (5 Mo maximum)<input type="file" accept="image/*" onchange="photo(this.files[0])"></label>`);
+vue(`<h2>Connexion</h2>${champs}<button onclick="entrer()">Se connecter</button><br><button class="p" onclick="oubli()">Mot de passe oublié</button><button class="p" onclick="inscription()">Créer un compte</button>`)}
+const inscription=()=>vue(`<h2>Créer un compte</h2><input id="nom" placeholder="Nom">${champs}<button onclick="inscrire()">Créer le compte</button>`);
+async function photo(f){await q(sb.rpc('maj_photo',{p:await reduire(f,640)}));await session();compte()}
+async function renommer(){if(!v('pn'))return;await q(sb.rpc('maj_nom',{n:v('pn')}));await session();alert('Pseudonyme modifié.');compte()}
+async function inscrire(){if(!v('nom'))return alert('Indiquez votre nom.');await q(sb.auth.signUp({email:v('mail'),password:v('mdp'),options:{data:{nom:v('nom')}}}));alert('Confirmez votre e-mail, puis connectez-vous.');compte()}
+async function entrer(){await q(sb.auth.signInWithPassword({email:v('mail'),password:v('mdp')}));await session();liste('auteur')}
+async function sortir(){await sb.auth.signOut();await session();compte()}
+async function oubli(){if(!v('mail'))return alert('Saisissez votre e-mail.');await q(sb.auth.resetPasswordForEmail(v('mail'),location.protocol.startsWith('http')?{redirectTo:location.href.split('#')[0]}:{}));alert('E-mail envoyé.')}
+sb.auth.onAuthStateChange(e=>{if(e==='PASSWORD_RECOVERY')setTimeout(()=>vue('<h2>Nouveau mot de passe</h2><input id="np" type="password"><button onclick="changer()">Enregistrer</button>'),800)});
+async function changer(){await q(sb.auth.updateUser({password:v('np')}));alert('Mot de passe modifié.')}
+const champ=(i,p)=>`<input id="${i}" placeholder="${p}">`;
+const form=()=>`<label class="drop"><b>⇪</b><span id="nf">Toucher pour choisir un PDF ou Word</span><input type="file" accept=".pdf,.docx" onchange="importer(this.files[0])"></label>${champ('ti','Titre')}${champ('au','Auteur')}<textarea id="tx" rows="6" placeholder="Texte du livre"></textarea><button onclick="analyser()">Analyser le livre</button><select id="ge">${GENRES.map(x=>`<option>${x}</option>`).join('')}</select><textarea id="re" placeholder="Description"></textarea>${champ('bi','Biographie de l’auteur')}${champ('ed','Maison d’édition')}${champ('da','Date de parution')}<label>Couverture<input type="file" accept="image/*" onchange="reduire(this.files[0],600).then(x=>img=x)"></label><img id="ap" alt="" style="max-width:110px"><button class="p" onclick="googler()">Chercher une image sur Google</button>`;
+function deviner(t){t=t.toLowerCase();const M={Romance:/amour|baiser|cœur/g,Policier:/enquête|meurtre|commissaire|suspect/g,'Science-fiction':/planète|robot|vaisseau|galaxie/g,Fantastique:/magie|sorcier|dragon|royaume/g,Horreur:/terreur|cadavre|fantôme|cauchemar/g,Drame:/larmes|deuil|souffrance|chagrin/g,Aventure:/voyage|trésor|expédition/g,Histoire:/siècle|empire|colonisation/g};
+const s=Object.entries(M).map(([g,r])=>[g,(t.match(r)||[]).length]).sort((a,b)=>b[1]-a[1])[0];return s[1]>2?s[0]:'Roman'}
+const googler=()=>window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(v('ti')+' '+v('au')+' couverture livre'),'_blank');
+async function chercher(t){try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&q='+encodeURIComponent(t));return r.ok?(await r.json()).items?.map(i=>i.volumeInfo)||[]:[]}catch(e){return[]}}
+async function analyser(){if(!v('ti'))return alert('Indiquez le titre.');$('load').hidden=false;const tx=v('tx'),debut=tx.slice(0,4000);$('ge').value=deviner(tx);
+let L=await chercher(`intitle:${v('ti')} ${v('au')}`);if(!L.length)L=await chercher(v('ti')+' '+v('au'));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');L=L.filter(x=>norm(x.title).includes(norm(v('ti')))||norm(v('ti')).includes(norm(x.title)));
+const pris=k=>L.find(x=>x[k])?.[k],set=(i,val)=>{if(!v(i)&&val)$(i).value=val};
+set('au',pris('authors')?.join(', '));set('ed',pris('publisher')||debut.match(/[ÉE]ditions? +(?:de |du |des )?[A-ZÉ][\wÀ-ÿ'-]+/)?.[0]);
+set('da',pris('publishedDate')||debut.match(/(?:©|copyright|dépôt légal)[^\n]{0,30}?((?:19|20)\d\d)/i)?.[1]);
+set('re',pris('description')||tx.split(/(?<=[.!?])\s+/).filter(s=>s.length>60&&s.length<300).slice(0,3).join(' '));
+if(!img&&pris('imageLinks')){img=pris('imageLinks').thumbnail.replace('http:','https:');$('ap').src=img}
+$('load').hidden=true;alert('Analyse terminée. Vérifiez les champs avant de publier.')}
+function ecrire(){if(!moi)return compte();img='';fich=null;vue(`<h2>Publier un livre</h2>${form()}<select id="ty"><option value="indep">La Relève</option><option value="auteur">La Collection</option></select><label><input type="checkbox" id="ok" style="width:auto"> J’ai le droit de diffuser ce livre</label><button onclick="publier()">Publier</button>`)}
+async function publier(){if(!v('ti')||(!v('tx')&&!fich))return alert('Ajoutez un titre et un fichier ou un texte.');if(!$('ok').checked)return alert('Confirmez que vous avez le droit de diffuser ce livre.');
+const type=v('ty'),statut=type==='auteur'&&moi.role!=='admin'?'attente':'publie';
+let chemin=null;if(fich){chemin=moi.id+'/'+Date.now()+'.pdf';await q(sb.storage.from('pdf').upload(chemin,fich,{contentType:'application/pdf'}))}
+const b=await q(sb.from('livres').insert({fichier:chemin,type,statut,titre:v('ti'),auteur:v('au')||moi.nom,bio:v('bi'),resume:v('re'),genre:v('ge'),editeur:v('ed'),parution:v('da'),couverture:img||null}).select().single());
+const P=v('tx').match(/[\s\S]{1,1200}/g)||[];const{error}=P.length?await sb.from('pages').insert(P.map((texte,i)=>({livre_id:b.id,num:i+1,texte}))):{};
+if(error){await sb.from('livres').delete().eq('id',b.id);return alert(error.message)}alert(statut==='attente'?'Envoyé. Il paraîtra après validation.':'Livre publié.');liste(type)}
+async function admin(){const L=await q(sb.from('livres').select('id,titre,statut').order('statut'));
+vue(`<h2>Administrateur</h2><button onclick="ecrire()">Ajouter un livre</button><h3>Livres</h3>${L.map(b=>`<div class="o">${esc(b.titre)}<br>${b.statut==='attente'?`<button class="p" onclick="fiche(${b.id})">Vérifier</button><button onclick="valider(${b.id})">Valider</button>`:''}<button class="p" onclick="retirer(${b.id})">Retirer</button></div>`).join('')}`)}
+async function valider(id){await q(sb.from('livres').update({statut:'publie'}).eq('id',id));admin()}
+async function retirer(id){if(confirm('Retirer ce livre ?')){const b=await q(sb.from('livres').select('fichier').eq('id',id).single());if(b.fichier)await sb.storage.from('pdf').remove([b.fichier]);await q(sb.from('livres').delete().eq('id',id));admin()}}
+let fich=null;
+async function importer(f){if(!f)return;$('load').hidden=false;fich=null;try{const buf=await f.arrayBuffer();let t='';
+if(f.name.toLowerCase().endsWith('.docx'))t=(await mammoth.extractRawText({arrayBuffer:buf})).value;
+else{const d=await ouvrirPdf(buf);fich=f;for(let i=1;i<=d.numPages;i++){const c=await(await d.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n\n'}
+img=(await dessiner(await d.getPage(1),500)).toDataURL('image/jpeg',.8);$('ap').src=img}
+$('tx').value=t.trim();$('nf').textContent=f.name;if(!v('ti'))$('ti').value=f.name.replace(/\.\w+$/,'').replace(/[_-]+/g,' ');await analyser()}catch(e){alert('Lecture du fichier impossible.')}$('load').hidden=true}
+session().then(()=>liste('auteur'));
+</script></body></html>
