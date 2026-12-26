@@ -43,6 +43,8 @@ html{scroll-behavior:smooth}#m{animation:f .25s ease}@keyframes f{from{opacity:0
 #intro strong{font-size:64px}#intro span{font-size:18px;opacity:.8}#intro p{position:absolute;bottom:40px;left:24px;right:24px;font-size:22px;font-style:italic}
 #intro strong{margin-top:auto;line-height:1.1}#intro p{position:static;margin:auto 0 0;max-width:420px;font:italic 500 clamp(18px,5vw,23px)/1.4 "Cormorant Garamond","Times New Roman",serif}#intro p small{display:block;margin-top:8px;font-size:16px}
 @keyframes out{to{opacity:0;visibility:hidden}}
+#cpt{position:fixed;top:70px;right:10px;z-index:11;display:flex;gap:6px;align-items:center;background:#fff;color:#000;border:1px solid #ccc;border-radius:10px;padding:4px 8px}#cpt input{width:72px;margin:0;padding:6px;background:#fff;color:#000;text-align:center}#cpt button{color:#000;font-size:22px;padding:0 8px}
+#zone.plein{position:fixed;inset:0;margin:0;z-index:10;overflow:auto}
 </style></head><body><div id="intro"><strong>LIS+</strong><span>by IDEC</span><p>« La lecture de tous les bons livres est comme une conversation avec les plus honnêtes gens des siècles passés. »<br><small>René Descartes</small></p></div>
 <header><b>LIS<i>+</i><small>by IDEC</small></b><button class="p" aria-label="Menu" onclick="menu()">☰</button></header>
 <nav id="nav" hidden></nav>
@@ -75,16 +77,17 @@ const marques=n=>{try{return JSON.parse(localStorage.getItem(cle(n)))||[]}catch(
 const garder=(n,a)=>{try{localStorage.setItem(cle(n),JSON.stringify(a))}catch(e){}};
 let dernier;
 async function lire(id){const b=await q(sb.from('livres').select('fichier').eq('id',id).single());
-if(!b.fichier){const P=await q(sb.from('pages').select('texte').eq('livre_id',id).order('num'));
-return vue(`<button class="p" onclick="fiche(${id})">← Retour</button><p class="m">Aucun PDF n’est enregistré pour ce livre : affichage du texte. Ajoutez à nouveau son PDF.</p><div id="page">${esc(P.map(p=>p.texte).join(''))}</div>`)}
+if(!b.fichier)return vue(`<button class="p" onclick="fiche(${id})">← Retour</button><p>Ce livre n’a pas encore son fichier PDF.</p>${moi?`<label class="drop"><b>⇪</b>Ajouter le PDF<input type="file" accept=".pdf" onchange="joindre(${id},this.files[0])"></label>`:''}`);
 if(bid!==id||!doc){const f=await q(sb.storage.from('pdf').download(b.fichier));doc=await ouvrirPdf(await f.arrayBuffer());bid=id}
 zoom=1;marque=false;
-vue(`<div class="barre"><button onclick="fiche(${id})">←</button><span id="no">1 / ${doc.numPages}</span><button onclick="zoomer(-.25)">−</button><button onclick="zoomer(.25)">+</button><button id="bm" onclick="basculer()">Surligner</button><button onclick="annuler()">Annuler</button></div><div id="zone"></div>`);$('plus').hidden=true;await afficher()}
+vue(`<div class="barre"><button onclick="fiche(${id})">←</button><button onclick="zoomer(-.25)">−</button><button onclick="zoomer(.25)">+</button><button id="bm" onclick="basculer()">Surligner</button><button onclick="annuler()">Annuler</button></div><div id="zone"></div><div id="cpt"><input id="no" type="number" value="1" min="1" max="${doc.numPages}" onchange="allerA(+this.value)"> / ${doc.numPages}<button class="p" aria-label="Plein écran" onclick="$('zone').classList.toggle('plein');afficher()">⛶</button></div>`);$('plus').hidden=true;await afficher()}
+function allerA(n){$('zone').children[Math.min(Math.max(n,1),doc.numPages)-1].scrollIntoView()}
+async function joindre(id,f){if(!f)return;const chemin=moi.id+'/'+Date.now()+'.pdf';await q(sb.storage.from('pdf').upload(chemin,f,{contentType:'application/pdf'}));const r=await q(sb.from('livres').update({fichier:chemin}).eq('id',id).select());if(!r.length)return alert('Seul l’auteur du livre ou l’administrateur peut ajouter ce PDF.');doc=null;lire(id)}
 function ouvrirPdf(data){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return pdfjsLib.getDocument({data,isEvalSupported:false}).promise}
 async function dessiner(pg,largeur){const vp=pg.getViewport({scale:largeur/pg.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c}
 async function afficher(){if(obs)obs.disconnect();const z=$('zone'),l=(z.clientWidth-12)*zoom,v1=(await doc.getPage(1)).getViewport({scale:1});
 obs=new IntersectionObserver(es=>es.forEach(async e=>{const f=e.target,n=+f.dataset.n;if(!e.isIntersecting){f.querySelector('canvas')?.remove();f.dataset.on='';return}
-if(e.intersectionRatio>0){$('no').textContent=n+' / '+doc.numPages}
+if(e.intersectionRatio>0){$('no').value=n}
 if(f.dataset.on)return;f.dataset.on=1;const pg=await doc.getPage(n),c=await dessiner(pg,l*Math.min(devicePixelRatio,2));if(!f.dataset.on||f.querySelector('canvas'))return;f.style.aspectRatio=c.width+'/'+c.height;f.prepend(c)}),{rootMargin:'300px 0px'});
 z.replaceChildren();for(let n=1;n<=doc.numPages;n++){const f=document.createElement('div');f.className='feuille';f.dataset.n=n;f.style.width=l+'px';f.style.aspectRatio=v1.width+'/'+v1.height;z.append(f);traits(f);suivi(f,n);obs.observe(f)}}
 function traits(f){f.querySelectorAll('.hl').forEach(e=>e.remove());marques(f.dataset.n).forEach(r=>poser(f,r))}
@@ -138,7 +141,7 @@ async function retirer(id){if(confirm('Retirer ce livre ?')){const b=await q(sb.
 let fich=null;
 async function importer(f){if(!f)return;$('load').hidden=false;fich=null;try{const buf=await f.arrayBuffer();let t='';
 if(f.name.toLowerCase().endsWith('.docx'))t=(await mammoth.extractRawText({arrayBuffer:buf})).value;
-else{const d=await ouvrirPdf(buf);fich=f;for(let i=1;i<=d.numPages;i++){const c=await(await d.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n\n'}
+else{const d=await ouvrirPdf(buf);fich=f;for(let i=1;i<=Math.min(d.numPages,10);i++){const c=await(await d.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n\n'}
 img=(await dessiner(await d.getPage(1),500)).toDataURL('image/jpeg',.8);$('ap').src=img}
 $('tx').value=t.trim();$('nf').textContent=f.name;if(!v('ti'))$('ti').value=f.name.replace(/\.\w+$/,'').replace(/[_-]+/g,' ');await analyser()}catch(e){alert('Lecture du fichier impossible.')}$('load').hidden=true}
 session().then(()=>liste('auteur'));
